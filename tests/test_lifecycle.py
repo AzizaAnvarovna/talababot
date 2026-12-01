@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import select
 
 from app.db.models import Dialog, Handoff, Message, utcnow
-from app.dialog import close_inactive_dialogs
+from app.dialog import answer_handoff, close_inactive_dialogs
 
 URL = "/api/chat/message"
 
@@ -160,8 +160,31 @@ def test_thanks_while_waiting_does_not_cancel(client, db_session):
     assert db_session.get(Dialog, dialog_id).ended_at is None
 
 
-def test_end_while_waiting_cancels_handoff(client, db_session):
+def test_end_while_waiting_keeps_handoff_and_answer_still_arrives(client, db_session):
     ready(client)
-    post(client, action="operator")
+    dialog_id = post(client, action="operator").json()["dialog_id"]
+    end = post(client, action="end").json()
+    assert "navbatda qoladi" in end["text"]
+    assert end["buttons"] == []
+    handoff = db_session.scalars(select(Handoff)).one()
+    assert handoff.status == "pending"
+
+    answer_handoff(db_session, handoff, operator_id=1, text="Dekanatga boring")
+    dialog = db_session.get(Dialog, dialog_id)
+    assert handoff.status == "answered"
+    assert dialog.end_reason == "user"
+    updates = client.post("/api/chat/updates", json={"user_id": "u1"}).json()
+    assert updates[-2]["text"] == "Dekanatga boring"
+    assert "hal boʻldimi" in updates[-1]["text"]
+
+
+def test_operator_answer_after_rating_does_not_ask_again(client, db_session):
+    ready(client)
+    dialog_id = post(client, action="operator").json()["dialog_id"]
     post(client, action="end")
-    assert db_session.scalars(select(Handoff)).one().status == "cancelled"
+    db_session.get(Dialog, dialog_id).resolved = True
+    db_session.commit()
+    handoff = db_session.scalars(select(Handoff)).one()
+    answer_handoff(db_session, handoff, operator_id=1, text="Javob")
+    updates = client.post("/api/chat/updates", json={"user_id": "u1"}).json()
+    assert updates[-1]["text"] == "Javob"

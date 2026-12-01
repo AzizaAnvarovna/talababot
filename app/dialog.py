@@ -37,6 +37,10 @@ ALREADY_HANDED_OFF = "Murojaatingiz allaqachon operatorga uzatilgan."
 NOT_UNDERSTOOD = "Kechirasiz, savolingizni tushuna olmadim. Murojaatingiz operatorga uzatildi."
 WAITING_FOR_OPERATOR = "Murojaatingiz operatorda. Javobni shu yerda olasiz."
 END_PROMPT = "Suhbat yakunlandi. Muammoingiz hal boʻldimi?"
+END_WHILE_WAITING = (
+    "Suhbat yakunlandi. Operatorga yuborilgan savolingiz navbatda qoladi — "
+    "javob shu yerga keladi."
+)
 RATE_PROMPT = "Xizmatni 1 dan 5 gacha baholang."
 THANKS = "Rahmat! Yangi savolingiz boʻlsa, yozishingiz mumkin."
 NO_ACTIVE_DIALOG = "Faol suhbat yoʻq. Savolingizni yozishingiz mumkin."
@@ -365,14 +369,19 @@ def _answer_kb_item(db: Session, user: User, item_id: int) -> Reply:
 def _close(db: Session, dialog: Dialog, reason: str) -> None:
     dialog.ended_at = utcnow()
     dialog.end_reason = reason
-    pending = select(Handoff).where(Handoff.dialog_id == dialog.id, Handoff.status == "pending")
-    for handoff in db.scalars(pending):
-        handoff.status = "cancelled"
+
+
+def _has_pending_handoff(db: Session, dialog: Dialog) -> bool:
+    pending = select(Handoff.id).where(Handoff.dialog_id == dialog.id, Handoff.status == "pending")
+    return db.scalar(pending) is not None
 
 
 def _finish(db: Session, dialog: Dialog, reason: str) -> Reply:
     _close(db, dialog, reason)
     db.commit()
+    if _has_pending_handoff(db, dialog):
+        # Savol operator navbatida qoladi; "hal boʻldimi?" operator javobidan keyin soʻraladi.
+        return Reply(END_WHILE_WAITING, "system", dialog.id)
     return Reply(END_PROMPT, "system", dialog.id, _resolved_buttons(dialog.id))
 
 
@@ -427,8 +436,10 @@ def answer_handoff(db: Session, handoff: Handoff, operator_id: int, text: str) -
             outbox_text=encrypt(text),
         )
     )
-    _close(db, dialog, "operator")
-    _queue_end_prompt(db, dialog)
+    if dialog.ended_at is None:
+        _close(db, dialog, "operator")
+    if dialog.resolved is None:
+        _queue_end_prompt(db, dialog)
     db.commit()
 
 

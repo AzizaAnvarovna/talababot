@@ -120,6 +120,10 @@ PRETTY = {
     ),
     d.WAITING_FOR_OPERATOR: "⏳ Murojaatingiz operatorda. Javobni shu yerda olasiz.",
     d.END_PROMPT: "🏁 <b>Suhbat yakunlandi.</b>\n\nMuammoingiz hal boʻldimi?",
+    d.END_WHILE_WAITING: (
+        "🏁 <b>Suhbat yakunlandi.</b>\n\n"
+        "👤 Operatorga yuborilgan savolingiz <b>navbatda qoladi</b> — javob shu yerga keladi ⏳"
+    ),
     d.RATE_PROMPT: "⭐ <b>Xizmatni baholang</b> — 1 dan 5 gacha:",
     d.THANKS: (
         "🙏 <b>Rahmat!</b> Fikringiz biz uchun muhim.\nYangi savolingiz boʻlsa, bemalol yozing."
