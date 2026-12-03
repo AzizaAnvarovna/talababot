@@ -2,13 +2,13 @@ import re
 from dataclasses import asdict
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db.session import get_db
-from app.dialog import CATEGORY_ACTION_PREFIX, handle_message
+from app.dialog import CATEGORY_ACTION_PREFIX, handle_message, list_topics
 from app.kb_import import CATEGORIES
 from app.outbox import take_for_web
 from app.security import secrets_match
@@ -68,6 +68,14 @@ def post_message(
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Ichki token notoʻgʻri")
     reply = handle_message(db, payload.channel, payload.user_id, payload.text, payload.action)
     return asdict(reply)
+
+
+@router.get("/topics")
+def get_topics(category: str = Query(max_length=64), db: Session = Depends(get_db)) -> list[dict]:
+    """Veb-chat boʻlimlar menyusi: Telegram menyusidagi bilan bir xil tekshirilgan mavzular."""
+    if category not in CATEGORIES:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Boʻlim topilmadi")
+    return list_topics(db, category)
 
 
 class UpdatesRequest(BaseModel):

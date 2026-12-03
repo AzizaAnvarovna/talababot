@@ -76,19 +76,22 @@
     @media (max-width: 360px) {
       header { gap: 8px; }
       .title h1 { font-size: 15.5px; }
-      .icon-btn { width: 36px; height: 36px; flex-basis: 36px; }
+      .hbtn { min-width: 52px; padding: 5px 4px 4px; }
+      .title p { display: none; }
     }
     .title p { margin: 2px 0 0; font-size: 12.5px; color: #b8c9e6;
                white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .title p::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px;
                        border-radius: 50%; background: #4cd964; vertical-align: 1px; }
-    .icon-btn {
-      width: 40px; height: 40px; flex: 0 0 40px; border: 0; border-radius: 50%;
+    /* Tepadagi "Operator" va "Yakunlash" tugmalari: belgi + yozuv (FR-2). */
+    .hbtn {
+      flex: 0 0 auto; min-width: 58px; padding: 5px 7px 4px; border: 0; border-radius: 12px;
       background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer;
-      display: grid; place-items: center; transition: background .15s;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font: 600 10.5px/1.1 inherit; transition: background .15s;
     }
-    .icon-btn:hover, .icon-btn:focus-visible { background: rgba(255, 255, 255, .22); outline: none; }
-    .icon-btn svg { width: 20px; height: 20px; }
+    .hbtn:hover, .hbtn:focus-visible { background: rgba(255, 255, 255, .22); outline: none; }
+    .hbtn svg { width: 19px; height: 19px; }
 
     /* ---------- xabarlar ---------- */
     .messages { flex: 1; overflow-y: auto; padding: 14px 10px 6px; }
@@ -110,6 +113,12 @@
     .bubble a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
     .bubble a:hover { text-decoration-thickness: 2px; }
     @media (prefers-color-scheme: dark) { .bubble a { color: #8fbcff; } }
+    /* Bilimlar bazasi javobi sarlavhasi va operator javobi belgisi (Telegram bilan bir xil). */
+    .bubble .head { display: block; margin-bottom: 5px; font-size: 12.5px; color: var(--muted); }
+    .bubble .head b { display: block; margin-top: 1px; font-size: 14.5px; color: var(--text); }
+    .bubble.op { border-left: 3px solid #d4a72c; }
+    .bubble.op .head { color: #a77d0f; font-weight: 700; }
+    @media (prefers-color-scheme: dark) { .bubble.op .head { color: #e6bf55; } }
     @keyframes pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
 
     .typing .bubble { padding: 12px 14px; }
@@ -130,6 +139,27 @@
     .chip:hover, .chip:focus-visible { background: var(--accent); color: #fff; border-color: var(--accent); outline: none; }
     .chip:active { transform: scale(.96); }
     .chip.star { min-width: 52px; }
+
+    /* ---------- boʻlimlar menyusi (Telegram menyusi bilan bir xil) ---------- */
+    .menu { padding: 8px 10px 4px; border-top: 1px solid rgba(11, 42, 91, .08);
+            max-height: 46dvh; overflow-y: auto; }
+    .menu[hidden] { display: none; }
+    .menu-head { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px;
+                 font-size: 13.5px; font-weight: 700; color: var(--muted); }
+    .menu-head span { flex: 1; }
+    .menu-head button { border: 0; background: none; color: var(--chip-text); font: inherit;
+                        cursor: pointer; padding: 2px 4px; }
+    .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .menu-list { display: flex; flex-direction: column; gap: 6px; }
+    .menu .chip { width: 100%; text-align: left; border-radius: 14px; }
+    .menu-empty { margin: 4px 2px 8px; font-size: 14px; color: var(--muted); }
+    .menu-btn {
+      width: 46px; height: 46px; flex: 0 0 46px; border: 1px solid var(--chip-border); border-radius: 50%;
+      background: var(--chip-bg); color: var(--chip-text); cursor: pointer;
+      display: grid; place-items: center; box-shadow: var(--shadow);
+    }
+    .menu-btn[aria-expanded="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .menu-btn svg { width: 21px; height: 21px; }
 
     /* ---------- yozish maydoni ---------- */
     form {
@@ -165,22 +195,29 @@
         <h1>BuxDU TalabaBot</h1>
         <p>Buxoro davlat universiteti · talabalar yordamchisi</p>
       </div>
-      <button id="operator" class="icon-btn" type="button"
-              title="Operator bilan bogʻlanish" aria-label="Operator bilan bogʻlanish">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <button id="operator" class="hbtn" type="button" title="Operator bilan bogʻlanish">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="14" width="5" height="7" rx="2"/>
           <rect x="17" y="14" width="5" height="7" rx="2"/></svg>
+        <span>Operator</span>
       </button>
-      <button id="end" class="icon-btn" type="button"
-              title="Suhbatni yakunlash" aria-label="Suhbatni yakunlash">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M20 6 9 17l-5-5"/></svg>
+      <button id="end" class="hbtn" type="button" title="Suhbatni yakunlash">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>
+        <span>Yakunlash</span>
       </button>
     </header>
 
     <section id="messages" class="messages" aria-live="polite"></section>
     <div id="actions" class="actions"></div>
+    <div id="menu" class="menu" hidden></div>
     <form id="form">
+      <button id="menu-btn" class="menu-btn" type="button" aria-controls="menu"
+              aria-expanded="false" aria-label="Boʻlimlar menyusi" title="Boʻlimlar menyusi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </button>
       <label for="text" class="visually-hidden">Savol</label>
       <input id="text" maxlength="2000" autocomplete="off" enterkeyhint="send"
              placeholder="Savolingizni yozing...">
@@ -280,12 +317,41 @@
       if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
     }
 
-    function draw(sender, text, time, day) {
+    // Telegram botidagi boʻlimlar bilan bir xil (bot/main.py CATEGORY_EMOJI, _MENU_SHORT).
+    const CATEGORY_EMOJI = {
+      "Oʻquv jarayoni": "📚",
+      "Stipendiya": "💰",
+      "Yotoqxona": "🏠",
+      "Hujjatlar va arizalar": "📄",
+      "Akademik taʼtil va koʻchirish": "🎓",
+      "Boshqa": "💡",
+    };
+    const MENU_SHORT = {
+      "Hujjatlar va arizalar": "Hujjatlar",
+      "Akademik taʼtil va koʻchirish": "Akademik taʼtil",
+    };
+    const emojiOf = category => CATEGORY_EMOJI[category] || "💬";
+    // meta: {category, title} — bilimlar bazasi javobi; {op: true} — operator javobi.
+    function draw(sender, text, time, day, meta) {
       separator(day);
       const row = document.createElement("div");
       row.className = "row " + (sender === "me" ? "me" : "bot");
       const bubble = document.createElement("div");
-      bubble.className = "bubble";
+      bubble.className = "bubble" + (meta && meta.op ? " op" : "");
+      if (meta && (meta.op || meta.category || meta.title)) {
+        const head = document.createElement("span");
+        head.className = "head";
+        if (meta.op) head.textContent = "👤 Operator javobi";
+        else {
+          if (meta.category) head.textContent = emojiOf(meta.category) + " " + meta.category;
+          if (meta.title) {
+            const b = document.createElement("b");
+            b.textContent = meta.title;
+            head.appendChild(b);
+          }
+        }
+        bubble.appendChild(head);
+      }
       if (sender === "me") bubble.textContent = text;
       else appendLinked(bubble, text);
       if (time) {
@@ -298,11 +364,11 @@
       messages.appendChild(row);
       messages.scrollTop = messages.scrollHeight;
     }
-    function add(sender, text) {
+    function add(sender, text, meta = null) {
       const time = now();
       const day = dayKey();
-      draw(sender, text, time, day);
-      history.push([sender, text, time, day]);
+      draw(sender, text, time, day, meta);
+      history.push([sender, text, time, day, meta]);
       write(HISTORY_KEY, JSON.stringify(history.slice(-100)));
     }
 
@@ -327,8 +393,15 @@
         const isRating = button.action.startsWith("rate:");
         el.type = "button";
         el.className = "chip" + (isRating ? " star" : "");
-        el.textContent = isRating ? button.label + " ★" : button.label;
-        el.addEventListener("click", () => { add("me", el.textContent); send({ action: button.action }); });
+        if (isRating) el.textContent = button.label + " ★";
+        else if (button.action.startsWith("category:"))
+          el.textContent = emojiOf(button.action.slice("category:".length)) + " " + button.label;
+        else el.textContent = button.label;
+        el.addEventListener("click", () => {
+          add("me", el.textContent);
+          if (button.action === "consent_yes") openMenu();  // Telegram'dagi doimiy menyu kabi
+          send({ action: button.action });
+        });
         actions.appendChild(el);
       }
       // Tugmalar paydo boʻlganda oxirgi xabar ular ortida qolmasin.
@@ -346,7 +419,9 @@
         if (!response.ok) throw new Error(String(response.status));
         const reply = await response.json();
         typing(false);
-        if (showReply) add("bot", reply.text);
+        if (showReply)
+          add("bot", reply.text,
+              reply.response_type === "kb" ? { category: reply.category, title: reply.title } : null);
         showButtons(reply.buttons);
       } catch (e) {
         typing(false);
@@ -365,7 +440,88 @@
     document.getElementById("operator").addEventListener("click", () => send({ action: "operator" }));
     document.getElementById("end").addEventListener("click", () => send({ action: "end" }));
 
-    history.forEach(([sender, text, time, day]) => draw(sender, text, time, day));
+    // ---------- boʻlimlar menyusi: boʻlim → tekshirilgan mavzular → javob (kb:<id>) ----------
+    const menu = document.getElementById("menu");
+    const menuBtn = document.getElementById("menu-btn");
+    function menuHead(title, onBack) {
+      const head = document.createElement("div");
+      head.className = "menu-head";
+      if (onBack) {
+        const back = document.createElement("button");
+        back.type = "button";
+        back.textContent = "← Orqaga";
+        back.addEventListener("click", onBack);
+        head.appendChild(back);
+      }
+      const span = document.createElement("span");
+      span.textContent = title;
+      head.appendChild(span);
+      const close = document.createElement("button");
+      close.type = "button";
+      close.textContent = "✕";
+      close.setAttribute("aria-label", "Menyuni yopish");
+      close.addEventListener("click", closeMenu);
+      head.appendChild(close);
+      return head;
+    }
+    function showCategories() {
+      const grid = document.createElement("div");
+      grid.className = "menu-grid";
+      for (const category of Object.keys(CATEGORY_EMOJI)) {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "chip";
+        el.textContent = emojiOf(category) + " " + (MENU_SHORT[category] || category);
+        el.addEventListener("click", () => showTopics(category));
+        grid.appendChild(el);
+      }
+      menu.replaceChildren(menuHead("📋 Boʻlimni tanlang yoki savolingizni yozing"), grid);
+    }
+    async function showTopics(category) {
+      let topics = null;
+      try {
+        const response = await fetch("/api/chat/topics?category=" + encodeURIComponent(category));
+        if (response.ok) topics = await response.json();
+      } catch (e) { /* pastda xabar chiqadi */ }
+      const head = menuHead(emojiOf(category) + " " + category, showCategories);
+      const box = document.createElement("div");
+      if (topics === null) {
+        box.className = "menu-empty";
+        box.textContent = "Xatolik yuz berdi. Qayta urinib koʻring.";
+      } else if (!topics.length) {
+        box.className = "menu-empty";
+        box.textContent = "Bu boʻlimda hozircha tayyor javoblar yoʻq. Savolingizni yozing — kerak boʻlsa operatorga uzataman.";
+      } else {
+        box.className = "menu-list";
+        for (const topic of topics) {
+          const el = document.createElement("button");
+          el.type = "button";
+          el.className = "chip";
+          el.textContent = topic.title;
+          el.addEventListener("click", () => {
+            closeMenu();
+            add("me", topic.title);
+            send({ action: "kb:" + topic.id });
+          });
+          box.appendChild(el);
+        }
+      }
+      menu.replaceChildren(head, box);
+      menu.scrollTop = 0;
+    }
+    function openMenu() {
+      showCategories();
+      menu.hidden = false;
+      menuBtn.setAttribute("aria-expanded", "true");
+      messages.scrollTop = messages.scrollHeight;
+    }
+    function closeMenu() {
+      menu.hidden = true;
+      menuBtn.setAttribute("aria-expanded", "false");
+    }
+    menuBtn.addEventListener("click", () => (menu.hidden ? openMenu() : closeMenu()));
+
+    history.forEach(([sender, text, time, day, meta]) => draw(sender, text, time, day, meta));
     // Tarix tiklangan boʻlsa, "Savolingizni yozing" qayta chiqmasin.
     send({ action: "start" }, history.length === 0);
 
@@ -382,7 +538,7 @@
         });
         if (response.ok) {
           for (const update of await response.json()) {
-            add("bot", update.text);
+            add("bot", update.text, update.sender === "operator" ? { op: true } : null);
             showButtons(update.buttons);
           }
         }

@@ -238,3 +238,34 @@ def test_internal_topics_lists_only_verified(client, db_session):
     assert [t["title"] for t in topics] == [QUESTION]
     assert client.get("/api/internal/topics?category=Yoq", headers=headers).status_code == 404
     assert client.get("/api/internal/topics?category=Stipendiya").status_code == 403
+
+
+def test_web_topics_match_telegram_menu(client, db_session):
+    from app.config import get_settings
+
+    add_kb(db_session)
+    add_kb(db_session, verified=False)
+    headers = {"X-Internal-Token": get_settings().bot_api_token}
+    web = client.get("/api/chat/topics?category=Stipendiya")
+    assert web.status_code == 200
+    telegram = client.get("/api/internal/topics?category=Stipendiya", headers=headers)
+    assert web.json() == telegram.json()
+    assert [t["title"] for t in web.json()] == [QUESTION]
+    assert client.get("/api/chat/topics?category=Yoq").status_code == 404
+
+
+def test_chat_page_has_same_menu_and_labels_as_bot():
+    import re
+    from pathlib import Path
+
+    from bot.main import _MENU_SHORT, CATEGORY_EMOJI
+
+    page = Path("app/templates/chat.html").read_text(encoding="utf-8")
+    block = re.search(r"const CATEGORY_EMOJI = \{(.*?)\};", page, re.S).group(1)
+    web_emoji = dict(re.findall(r'"([^"]+)": "([^"]+)"', block))
+    assert web_emoji == CATEGORY_EMOJI
+    for full, short in _MENU_SHORT.items():
+        assert f'"{full}": "{short}"' in page
+    # FR-2: tugmalarda yozuv bor, operator javobi ajratib koʻrsatiladi.
+    assert "<span>Operator</span>" in page and "<span>Yakunlash</span>" in page
+    assert "Operator javobi" in page
