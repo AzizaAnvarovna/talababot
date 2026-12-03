@@ -40,6 +40,7 @@ def _counts(stats: list[DialogStat]) -> dict[str, int]:
         "N": len(stats),
         "k4": sum(stat.resolved is not None for stat in stats),
         "k8": sum(stat.csat is not None for stat in stats),
+        "menu": sum(stat.via_menu for stat in stats),
     }
 
 
@@ -105,6 +106,7 @@ def build_report(db: Session, filters: Filters) -> Report:
             ("Dialoglar soni (N)", "N"),
             ("“Hal boʻldimi?” javoblari", "k4"),
             ("Baho qoʻyilgan dialoglar", "k8"),
+            ("Menyudan mavzu tanlangan dialoglar", "menu"),
         )
     ]
     return Report(
@@ -145,6 +147,8 @@ class AbReport:
     rows: list[dict]
     n_a: int
     n_b: int
+    menu_a: int
+    menu_b: int
     k4_p: float | None
     csat_p: float | None
     alpha: float = ALPHA
@@ -171,6 +175,8 @@ def build_ab(db: Session, filters: Filters, model_a: str, model_b: str) -> AbRep
         ],
         n_a=len(stats_a),
         n_b=len(stats_b),
+        menu_a=sum(stat.via_menu for stat in stats_a),
+        menu_b=sum(stat.via_menu for stat in stats_b),
         k4_p=chi_square(
             resolved(stats_a, True),
             resolved(stats_a, False),
@@ -184,6 +190,7 @@ def build_ab(db: Session, filters: Filters, model_a: str, model_b: str) -> AbRep
 def ab_table(report: AbReport) -> list[list]:
     body = [[row["label"], _round(row["a"]), _round(row["b"])] for row in report.rows]
     body.append(["Dialoglar soni (N)", report.n_a, report.n_b])
+    body.append(["Menyudan mavzu tanlangan dialoglar", report.menu_a, report.menu_b])
     body.append(["k4 farqi, χ² mezoni, p", _round(report.k4_p), ""])
     body.append(["CSAT farqi, Mann–Whitney mezoni, p", _round(report.csat_p), ""])
     return [["Koʻrsatkich", report.model_a, report.model_b], *body]

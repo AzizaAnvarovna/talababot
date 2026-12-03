@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from statistics import mean
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, exists, select
 from sqlalchemy.orm import Session
 
 from app.db.models import Dialog, ExpertRating, Message, ModelVersion, User
@@ -13,6 +13,9 @@ from app.db.models import Dialog, ExpertRating, Message, ModelVersion, User
 TARGET_TURNS = 2
 MAX_RESPONSE_SECONDS = 5
 NEGATIVE_SENTIMENT = -0.25
+# Savol manbasi boʻyicha filtr: "typed" — faqat yozib berilgan savollar (tasniflagich
+# ishlagan dialoglar), "menu" — kamida bitta mavzu menyudan tanlangan dialoglar.
+QUESTION_SOURCES = ("typed", "menu")
 # Sanalar Oʻzbekiston vaqtida guruhlanadi; bazada UTC saqlanadi.
 LOCAL_OFFSET = timedelta(hours=5)
 _KEEP = object()
@@ -25,6 +28,7 @@ class Filters:
     model: str | None = None
     channel: str | None = None
     include_test: bool = False
+    source: str | None = None
 
 
 @dataclass
@@ -40,6 +44,7 @@ class DialogStat:
     sentiments: list[float] = field(default_factory=list)
     category: str | None = None
     expert_scores: list[int] = field(default_factory=list)
+    via_menu: bool = False
 
 
 def _dialog_ids(filters: Filters) -> Select:
@@ -61,6 +66,9 @@ def _dialog_ids(filters: Filters) -> Select:
         query = query.where(Dialog.model_version == filters.model)
     if filters.channel:
         query = query.where(Dialog.channel == filters.channel)
+    if filters.source in QUESTION_SOURCES:
+        used_menu = exists().where(Message.dialog_id == Dialog.id, Message.via_menu.is_(True))
+        query = query.where(used_menu if filters.source == "menu" else ~used_menu)
     return query
 
 
@@ -84,14 +92,16 @@ def load_stats(db: Session, filters: Filters) -> list[DialogStat]:
             Message.latency_ms,
             Message.sentiment,
             Message.intent,
+            Message.via_menu,
         )
         .where(Message.dialog_id.in_(ids))
         .order_by(Message.id)
     )
-    for dialog_id, sender, response_type, latency, sentiment, intent in messages:
+    for dialog_id, sender, response_type, latency, sentiment, intent, via_menu in messages:
         stat = stats[dialog_id]
         if sender == "talaba":
             stat.student_messages += 1
+            stat.via_menu = stat.via_menu or bool(via_menu)
             if sentiment is not None:
                 stat.sentiments.append(sentiment)
             if intent is not None:

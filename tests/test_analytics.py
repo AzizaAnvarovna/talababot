@@ -77,6 +77,7 @@ def add_dialog(
     resolved=None,
     csat=None,
     intent="Stipendiya",
+    via_menu=False,
 ):
     user = User(user_hash=f"h{db.query(User).count()}", channel=channel, consent=consent)
     db.add(user)
@@ -101,6 +102,7 @@ def add_dialog(
                 text_masked="savol",
                 intent=intent,
                 sentiment=0.0,
+                via_menu=via_menu,
             ),
             Message(
                 dialog_id=dialog.id,
@@ -334,3 +336,37 @@ def test_settings_and_dashboard_show_uzbek_model_names(admin_client):
     assert '<option value="rule-based" selected>Qoidaga asoslangan</option>' in settings_page
     assert ">rule-based<" not in settings_page
     assert "Qoidaga asoslangan" in admin_client.get("/admin").text
+
+
+def test_question_source_filter_separates_menu_dialogs(db_session):
+    add_dialog(db_session)
+    add_dialog(db_session, via_menu=True)
+    add_dialog(db_session, via_menu=True, channel="telegram")
+    assert len(load_stats(db_session, Filters())) == 3
+    assert len(load_stats(db_session, Filters(source="typed"))) == 1
+    menu = load_stats(db_session, Filters(source="menu"))
+    assert len(menu) == 2 and all(stat.via_menu for stat in menu)
+    report = build_report(db_session, Filters())
+    counts = next(c for c in report.counts if c["label"].startswith("Menyudan"))
+    assert counts["values"] == [2, 1, 1]  # Jami, Telegram, Veb
+
+
+def test_ab_counts_menu_dialogs_and_filters_them(db_session):
+    add_dialog(db_session, model="rule-based", via_menu=True)
+    add_dialog(db_session, model="svm")
+    report = build_ab(db_session, Filters(), "rule-based", "svm")
+    assert (report.n_a, report.menu_a, report.n_b, report.menu_b) == (1, 1, 1, 0)
+    typed = build_ab(db_session, Filters(source="typed"), "rule-based", "svm")
+    assert (typed.n_a, typed.n_b) == (0, 1)
+
+
+def test_source_filter_in_pages_and_exports(admin_client, db_session):
+    add_dialog(db_session, model="rule-based", via_menu=True)
+    page = admin_client.get("/admin/analytics?source=typed").text
+    assert "menyudan mavzu tanlangan dialoglar chiqarib tashlangan" in page
+    assert '<option value="typed" selected>' in page
+    ab = admin_client.get("/admin/analytics/ab?model_a=rule-based&model_b=svm").text
+    assert "Faqat yozilgan” tanlang" in ab
+    response = admin_client.get("/admin/analytics/export.csv?source=menu")
+    assert "korsatkichlar_menyu.csv" in response.headers["content-disposition"]
+    assert admin_client.get("/admin/analytics?source=nimadir").status_code == 200

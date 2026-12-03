@@ -207,6 +207,15 @@ def test_topic_button_answers_directly_and_logs_like_a_question(client, db_sessi
         "Stipendiya",
         1.0,
     )
+    assert student.via_menu is True
+
+
+def test_typed_question_is_not_marked_as_menu(client, db_session):
+    add_kb(db_session)
+    consent(client)
+    post(client, text=QUESTION)
+    student = db_session.scalars(select(Message).where(Message.sender == "talaba")).one()
+    assert student.via_menu is False
 
 
 def test_unverified_or_missing_topic_is_refused(client, db_session):

@@ -39,6 +39,14 @@
       <option value="web" {% if filters.channel == "web" %}selected{% endif %}>Veb</option>
     </select>
   </div>
+  <div class="col-12 col-md-auto">
+    <label class="form-label small mb-1" for="source">Savollar</label>
+    <select class="form-select form-select-sm" id="source" name="source" title="Menyudan tanlangan savollar tasniflagichsiz javob oladi">
+      <option value="">Barchasi</option>
+      <option value="typed" {% if filters.source == "typed" %}selected{% endif %}>Faqat yozilgan</option>
+      <option value="menu" {% if filters.source == "menu" %}selected{% endif %}>Menyudan tanlangan</option>
+    </select>
+  </div>
   <div class="col-12 col-md-auto form-check ms-md-2 mb-1">
     <input class="form-check-input" type="checkbox" id="include_test" name="include_test" value="1" {% if filters.include_test %}checked{% endif %}>
     <label class="form-check-label small" for="include_test">Test dialoglarini qoʻshish</label>
@@ -50,6 +58,9 @@
   </div>
 </form>
 
+{% if filters.source != "typed" and (report.menu_a or report.menu_b) %}
+<div class="alert alert-info">Menyudan mavzu tanlangan dialoglarda javob modelsiz beriladi, ular A va B farqini kamaytiradi. Modellarni taqqoslash uchun “Savollar: Faqat yozilgan” tanlang.</div>
+{% endif %}
 {% if filters.include_test %}
 <div class="alert alert-warning">Diqqat: natijalarga test dialoglari kiritilgan. Bu raqamlarni dissertatsiyada ishlatmang.</div>
 {% endif %}
@@ -62,6 +73,7 @@
       <tr><td>{{ row.label }}</td><td class="text-end">{{ num(row.a) }}</td><td class="text-end">{{ num(row.b) }}</td></tr>
       {% endfor %}
       <tr class="text-secondary"><td>Dialoglar soni (N)</td><td class="text-end">{{ report.n_a }}</td><td class="text-end">{{ report.n_b }}</td></tr>
+      <tr class="text-secondary"><td>Menyudan mavzu tanlangan dialoglar</td><td class="text-end">{{ report.menu_a }}</td><td class="text-end">{{ report.menu_b }}</td></tr>
     </tbody>
   </table>
 </div>

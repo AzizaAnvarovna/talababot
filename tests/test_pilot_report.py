@@ -62,3 +62,15 @@ def test_formatting_helpers():
     assert "hisoblanmadi" in _p_text(None, 0.05)
     assert "ahamiyatli (" in _p_text(0.01, 0.05)
     assert "ahamiyatli emas" in _p_text(0.5, 0.05)
+
+
+def test_menu_dialogs_are_reported_and_can_be_excluded(db_session, tmp_path):
+    seed(db_session)
+    add_dialog(db_session, model="svm", via_menu=True)
+    full = text_of(build_docx(db_session, options(), tmp_path / "a.docx"))
+    assert "Savollar: barchasi" in full
+    assert "Menyudan mavzu tanlangan dialoglar: A — 0, B — 1." in full
+    typed = text_of(build_docx(db_session, options(source="typed"), tmp_path / "b.docx"))
+    assert "Savollar: faqat yozib berilgan" in typed
+    assert "B — svm (3 ta dialog)." in typed
+    assert "Menyudan mavzu tanlangan dialoglar: A" not in typed

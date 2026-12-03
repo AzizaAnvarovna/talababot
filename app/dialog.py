@@ -347,7 +347,7 @@ def _answer_kb_item(db: Session, user: User, item_id: int) -> Reply:
     title = kb_title(item)
     active = _active_dialog(db, user)
     if active is not None and active.handed_off:
-        db.add(_student_message(active, title, normalize(title, load_slang(db))))
+        db.add(_student_message(active, title, normalize(title, load_slang(db)), via_menu=True))
         _log_bot(db, active, WAITING_FOR_OPERATOR, "operator", started)
         db.commit()
         return Reply(WAITING_FOR_OPERATOR, "operator", active.id, [END_BUTTON])
@@ -359,6 +359,7 @@ def _answer_kb_item(db: Session, user: User, item_id: int) -> Reply:
             normalize(title, load_slang(db)),
             intent=item.category,
             confidence=1.0,
+            via_menu=True,
         )
     )
     return _apply_decision(

@@ -1,11 +1,13 @@
 """Pilot natijalari boʻyicha Word hisobot (dissertatsiya 3.3 uchun jadval va grafiklar).
 
     python -m scripts.pilot_report --out hisobot.docx [--dan 2026-12-01] [--gacha 2026-12-21]
-                                   [--kanal telegram|web] [--sinov]
+                                   [--kanal telegram|web] [--savol yozma|menyu] [--sinov]
 
 Raqamlar admin paneldagi tahlil sahifasi bilan bir xil funksiyalardan olinadi
 (app.metrics.report), shuning uchun ikkalasi har doim mos keladi.
 --sinov: test rejimidagi dialoglar ham qoʻshiladi; hisobotda bu ochiq yoziladi.
+--savol yozma: faqat savol yozib berilgan dialoglar (menyudan mavzu tanlanganlari chiqariladi);
+--savol menyu: faqat menyudan mavzu tanlangan dialoglar.
 """
 
 import argparse
@@ -52,6 +54,14 @@ def _fmt(value, digits: int = 3) -> str:
     if isinstance(value, float):
         return f"{value:.{digits}f}".replace(".", ",")
     return str(value)
+
+
+SOURCE_TEXT = {
+    None: "barchasi (yozilgan va menyudan tanlangan)",
+    "typed": "faqat yozib berilgan (menyudan mavzu tanlangan dialoglar chiqarilgan)",
+    "menu": "faqat menyudan mavzu tanlangan dialoglar (javob tasniflagichsiz beriladi)",
+}
+SOURCE_ARG = {"yozma": "typed", "menyu": "menu"}
 
 
 def _period(filters: Filters) -> str:
@@ -218,6 +228,7 @@ def build_docx(db: Session, options: Options, out: Path) -> Path:
     doc.add_heading("TalabaBot pilot natijalari", 0)
     _note(doc, f"Davr: {_period(filters)}")
     _note(doc, f"Kanal: {filters.channel or 'barcha (Telegram va veb)'}")
+    _note(doc, f"Savollar: {SOURCE_TEXT[filters.source]}")
     _note(doc, f"Hisobot yaratilgan: {options.created:%Y-%m-%d %H:%M}")
     if filters.include_test:
         _note(
@@ -289,6 +300,13 @@ def build_docx(db: Session, options: Options, out: Path) -> Path:
     # 5. A/B
     doc.add_heading("5. A/B taqqoslash", 1)
     _note(doc, f"A — {ab.model_a} ({ab.n_a} ta dialog); B — {ab.model_b} ({ab.n_b} ta dialog).")
+    if filters.source != "typed" and (ab.menu_a or ab.menu_b):
+        _note(
+            doc,
+            f"Menyudan mavzu tanlangan dialoglar: A — {ab.menu_a}, B — {ab.menu_b}. Ularda javob "
+            "modelsiz beriladi; modellarni taqqoslash uchun hisobotni --savol yozma bilan oling.",
+            WARN,
+        )
     rows = [[row["label"], _fmt(row["a"]), _fmt(row["b"])] for row in ab.rows]
     _table(doc, ["Koʻrsatkich", f"A: {ab.model_a}", f"B: {ab.model_b}"], rows, [8, 4, 4])
     _caption(doc, "5-jadval. Modellar boʻyicha koʻrsatkichlar")
@@ -316,6 +334,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--dan", type=date.fromisoformat)
     parser.add_argument("--gacha", type=date.fromisoformat)
     parser.add_argument("--kanal", choices=("telegram", "web"))
+    parser.add_argument("--savol", choices=tuple(SOURCE_ARG), help="savol manbasi boʻyicha filtr")
     parser.add_argument("--sinov", action="store_true", help="test dialoglarini ham qoʻshish")
     args = parser.parse_args(argv)
 
@@ -329,6 +348,7 @@ def main(argv: list[str] | None = None) -> None:
                 date_to=args.gacha,
                 channel=args.kanal,
                 include_test=args.sinov,
+                source=SOURCE_ARG.get(args.savol),
             ),
             model_a=settings.ab_model_a,
             model_b=settings.ab_model_b,

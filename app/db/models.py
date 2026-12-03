@@ -10,6 +10,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -70,6 +71,8 @@ class Message(Base):
     response_type: Mapped[str | None] = mapped_column(String(16))
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     sentiment: Mapped[float | None] = mapped_column(Float)
+    # Talaba savolni yozmagan, menyudan tayyor mavzuni tanlagan (tasniflagich ishlamagan).
+    via_menu: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime)
     # Yetkazilgunicha: shifrlangan asl matn (logda faqat maskalangani qoladi) va tugmalar.
     outbox_text: Mapped[str | None] = mapped_column(Text)

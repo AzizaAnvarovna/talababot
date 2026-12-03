@@ -15,7 +15,7 @@ from app.api.admin import templates
 from app.auth import require_admin
 from app.db.models import Dialog
 from app.db.session import get_db
-from app.metrics.indicators import Filters
+from app.metrics.indicators import QUESTION_SOURCES, Filters
 from app.metrics.integral import LABELS, LEVELS
 from app.metrics.report import (
     ab_table,
@@ -52,6 +52,7 @@ def parse_filters(
     model: str = Query(""),
     channel: str = Query(""),
     include_test: str = Query(""),
+    source: str = Query(""),
 ) -> Filters:
     return Filters(
         date_from=_parse_date(date_from),
@@ -59,6 +60,7 @@ def parse_filters(
         model=model or None,
         channel=channel if channel in ("telegram", "web") else None,
         include_test=bool(include_test),
+        source=source if source in QUESTION_SOURCES else None,
     )
 
 
@@ -92,7 +94,8 @@ def _xlsx(sheets: dict[str, list[list]], filename: str) -> Response:
 
 
 def _suffix(filters: Filters) -> str:
-    return "_TEST" if filters.include_test else ""
+    source = {"typed": "_yozma", "menu": "_menyu"}.get(filters.source or "", "")
+    return source + ("_TEST" if filters.include_test else "")
 
 
 @router.get("/analytics", response_class=HTMLResponse)
